@@ -1,0 +1,14 @@
+FROM public.ecr.aws/gravitational/teleport-ent-distroless-debug:18.6.4
+
+# Teleport node configuration will be mounted via docker-compose volume
+# Default working directory is already /var/lib/teleport
+
+# Node exposes SSH and Teleport ports
+EXPOSE 22 3022
+
+# Run Teleport node in foreground
+ENTRYPOINT ["/usr/local/bin/teleport"]
+CMD ["start", "-c", "/etc/teleport/teleport.yaml"]
+
+ENTRYPOINT ["/bin/bash", "-c"]
+CMD ["/usr/sbin/sshd -D"]

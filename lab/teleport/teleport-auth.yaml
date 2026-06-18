@@ -1,0 +1,47 @@
+version: v3
+teleport:
+  nodename: auth1
+  data_dir: /var/lib/teleport
+  log:
+    output: stderr
+    severity: DEBUG
+  ca_pin: ""
+  diag_addr: "0.0.0.0:3000"
+  storage:
+    type: sqlite
+
+auth_service:
+  enabled: yes
+  listen_addr: 0.0.0.0:3025
+  authentication:
+    type: local
+    second_factor: "otp"
+  tokens:
+    - "proxy,node,auth:token-a-d34sdffsdf"
+
+proxy_service:
+  enabled: yes
+  listen_addr: 0.0.0.0:3023
+  web_listen_addr: 0.0.0.0:3080
+  tunnel_listen_addr: 0.0.0.0:3024
+  public_addr: localhost:3080
+  https_keypairs:
+    - key_file: /etc/teleport/certs/proxy_key.pem
+      cert_file: /etc/teleport/certs/proxy_cert.pem
+
+ssh_service:
+  enabled: no
+
+db_service:
+  enabled: yes
+  listen_addr: 0.0.0.0:3036
+  databases:
+    - name: postgres-poc
+      protocol: postgres
+      uri: postgres:5432
+      static_labels:
+        env: poc
+        database: postgres
+
+app_service:
+  enabled: no

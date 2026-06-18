@@ -1,0 +1,29 @@
+version: v3
+teleport:
+  nodename: proxy1
+  data_dir: /var/lib/teleport
+  log:
+    severity: debug
+    output: /var/lib/teleport/teleport.log
+  auth_server: auth1:3025
+  diag_addr: "127.0.0.1:3000"
+
+
+auth_service:
+  enabled: no
+
+proxy_service:
+  enabled: yes
+  listen_addr: 0.0.0.0:3023
+  web_listen_addr: 0.0.0.0:3080
+  tunnel_listen_addr: 0.0.0.0:3024
+  public_addr: localhost:3023
+
+ssh_service:
+  enabled: no
+
+db_service:
+  enabled: no
+
+app_service:
+  enabled: no

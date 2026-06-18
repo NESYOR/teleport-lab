@@ -1,0 +1,36 @@
+version: v3
+teleport:
+  nodename: auth1
+  data_dir: /var/lib/teleport
+  log:
+    severity: debug
+    output: /var/lib/teleport/teleport.log
+
+  ca_pin:
+  diag_addr: ""
+  # PostgreSQL backend
+  storage:
+    type: postgresql
+    conn_string: "postgresql://teleport:teleport@postgres:5432/teleport?sslmode=disable"
+
+# CA and backend for cluster
+auth_service:
+  enabled: yes
+  listen_addr: 0.0.0.0:3025
+
+  # Local authentication  
+  authentication:
+    type: local
+    second_factor: "otp"
+
+proxy_service:
+  enabled: no
+
+ssh_service:
+  enabled: no
+
+db_service:
+  enabled: no
+
+app_service:
+  enabled: no

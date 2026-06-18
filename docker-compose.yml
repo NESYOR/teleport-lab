@@ -1,0 +1,245 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database - shared state for Teleport
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: teleport
+      POSTGRES_USER: teleport
+      POSTGRES_PASSWORD: teleport
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - teleport-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U teleport"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Auth Servers - Certificate Authority & Backend
+  auth1:
+    build:
+      context: ./lab/build
+      dockerfile: Dockerfile
+    environment:
+      TELEPORT_ROLE: auth
+      TELEPORT_AUTH_NAME: auth1
+      TELEPORT_CLUSTER_NAME: teleport-poc
+      TELEPORT_PROXY_ADDR: proxy1:3023
+      TELEPORT_DATABASE_URL: "postgres://teleport:teleport@postgres:5432/teleport?sslmode=disable"
+      TELEPORT_LOG_LEVEL: debug
+    ports:
+      - "3025:3025"
+    volumes:
+      - auth1_data:/var/lib/teleport
+      - ./lab/config/auth.yaml:/etc/teleport/teleport.yaml:ro
+    networks:
+      - teleport-net
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["NONE"]
+      interval: 10s
+      timeout: 5s
+      retries: 2
+
+  auth2:
+    build:
+      context: ./lab/build
+      dockerfile: Dockerfile
+    environment:
+      TELEPORT_ROLE: auth
+      TELEPORT_AUTH_NAME: auth2
+      TELEPORT_CLUSTER_NAME: teleport-poc
+      TELEPORT_PROXY_ADDR: proxy1:3023
+      TELEPORT_DATABASE_URL: "postgres://teleport:teleport@postgres:5432/teleport?sslmode=disable"
+      TELEPORT_LOG_LEVEL: debug
+    ports:
+      - "3026:3025"
+    volumes:
+      - auth2_data:/var/lib/teleport
+      - ./lab/config/auth.yaml:/etc/teleport/teleport.yaml:ro
+    networks:
+      - teleport-net
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["NONE"]
+      interval: 10s
+      timeout: 5s
+      retries: 2
+
+  # Proxy Servers - Load Balancing & Access
+  proxy1:
+    build:
+      context: ./lab/build
+      dockerfile: Dockerfile
+    environment:
+      TELEPORT_ROLE: proxy
+      TELEPORT_CLUSTER_NAME: teleport-poc
+      TELEPORT_AUTH_SERVERS: "auth1:3025,auth2:3025"
+      TELEPORT_LOG_LEVEL: debug
+    ports:
+      - "3023:3023"  # SSH Proxy
+      - "3024:3024"  # SSH Tunnel
+      - "3080:3080"  # Web UI
+    volumes:
+      - proxy1_data:/var/lib/teleport
+      - ./lab/config/proxy.yaml:/etc/teleport/teleport.yaml:ro
+    networks:
+      - teleport-net
+    depends_on:
+      - auth1
+      - auth2
+    healthcheck:
+      test: ["NONE"]
+      interval: 10s
+      timeout: 5s
+      retries: 2
+
+  proxy2:
+    build:
+      context: ./lab/build
+      dockerfile: Dockerfile
+    environment:
+      TELEPORT_ROLE: proxy
+      TELEPORT_CLUSTER_NAME: teleport-poc
+      TELEPORT_AUTH_SERVERS: "auth1:3025,auth2:3025"
+      TELEPORT_LOG_LEVEL: debug
+    ports:
+      - "3123:3023"  # SSH Proxy (different port)
+      - "3124:3024"  # SSH Tunnel
+      - "3180:3080"  # Web UI
+    volumes:
+      - proxy2_data:/var/lib/teleport
+      - ./lab/config/proxy.yaml:/etc/teleport/teleport.yaml:ro
+    networks:
+      - teleport-net
+    depends_on:
+      - auth1
+      - auth2
+    healthcheck:
+      test: ["NONE"]
+      interval: 10s
+      timeout: 5s
+      retries: 2
+
+  # Node Servers - SSH Access Points
+  node1:
+    build:
+      context: ./lab/build
+      dockerfile: Dockerfile.node
+    environment:
+      TELEPORT_ROLE: node
+      TELEPORT_CLUSTER_NAME: teleport-poc
+      TELEPORT_AUTH_SERVERS: "auth1:3025,auth2:3025"
+      TELEPORT_HOSTNAME: node1
+      TELEPORT_LOG_LEVEL: debug
+    ports:
+      - "3022:3022"
+    volumes:
+      - node1_data:/var/lib/teleport
+      - ./lab/config/node.yaml:/etc/teleport/teleport.yaml:ro
+    networks:
+      - teleport-net
+    depends_on:
+      - auth1
+    healthcheck:
+      test: ["NONE"]
+      interval: 10s
+      timeout: 5s
+      retries: 2
+
+  node2:
+    build:
+      context: ./lab/build
+      dockerfile: Dockerfile.node
+    environment:
+      TELEPORT_ROLE: node
+      TELEPORT_CLUSTER_NAME: teleport-poc
+      TELEPORT_AUTH_SERVERS: "auth1:3025,auth2:3025"
+      TELEPORT_HOSTNAME: node2
+      TELEPORT_LOG_LEVEL: debug
+    ports:
+      - "3122:3022"
+    volumes:
+      - node2_data:/var/lib/teleport
+      - ./lab/config/node.yaml:/etc/teleport/teleport.yaml:ro
+    networks:
+      - teleport-net
+    depends_on:
+      - auth1
+    healthcheck:
+      test: ["NONE"]
+      interval: 10s
+      timeout: 5s
+      retries: 2
+
+  node3:
+    build:
+      context: ./lab/build
+      dockerfile: Dockerfile.node
+    environment:
+      TELEPORT_ROLE: node
+      TELEPORT_CLUSTER_NAME: teleport-poc
+      TELEPORT_AUTH_SERVERS: "auth1:3025,auth2:3025"
+      TELEPORT_HOSTNAME: node3
+      TELEPORT_LOG_LEVEL: debug
+    ports:
+      - "3222:3022"
+    volumes:
+      - node3_data:/var/lib/teleport
+      - ./lab/config/node.yaml:/etc/teleport/teleport.yaml:ro
+    networks:
+      - teleport-net
+    depends_on:
+      - auth1
+    healthcheck:
+      test: ["NONE"]
+      interval: 10s
+      timeout: 5s
+      retries: 2
+
+  node4:
+    build:
+      context: ./lab/build
+      dockerfile: Dockerfile.node
+    environment:
+      TELEPORT_ROLE: node
+      TELEPORT_CLUSTER_NAME: teleport-poc
+      TELEPORT_AUTH_SERVERS: "auth1:3025,auth2:3025"
+      TELEPORT_HOSTNAME: node4
+      TELEPORT_LOG_LEVEL: debug
+    ports:
+      - "3322:3022"
+    volumes:
+      - node4_data:/var/lib/teleport
+      - ./lab/config/node.yaml:/etc/teleport/teleport.yaml:ro
+    networks:
+      - teleport-net
+    depends_on:
+      - auth1
+    healthcheck:
+      test: ["NONE"]
+      interval: 10s
+      timeout: 5s
+      retries: 2
+
+volumes:
+  postgres_data:
+  auth1_data:
+  auth2_data:
+  proxy1_data:
+  proxy2_data:
+  node1_data:
+  node2_data:
+  node3_data:
+  node4_data:
+
+networks:
+  teleport-net:
+    driver: bridge

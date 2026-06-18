@@ -1,0 +1,21 @@
+FROM debian:12 AS base
+
+RUN apt update && \
+    apt install -y openssh-server curl jq opensc && \
+    apt clean && rm -rf /var/lib/apt/lists/*
+
+# Install Teleport dependencies
+RUN apt install -y ca-certificates curl
+
+# Install Teleport
+ARG TELEPORT_VERSION=18.7.1
+ARG TELEPORT_PKG=teleport
+ARG SYSTEM_ARCH=amd64
+
+RUN curl -L https://cdn.teleport.dev/${TELEPORT_PKG?}-v${TELEPORT_VERSION?}-linux-${SYSTEM_ARCH?}-bin.tar.gz | tar -xzv -C /tmp/ && \
+    mv /tmp/teleport/teleport /usr/local/bin/teleport && \
+    mv /tmp/teleport/tsh /usr/local/bin/tsh && \
+    mv /tmp/teleport/tctl /usr/local/bin/tctl
+
+ENTRYPOINT ["/usr/local/bin/teleport","start","--config=/etc/teleport/teleport.yaml"]
+

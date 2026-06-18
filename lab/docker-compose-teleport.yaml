@@ -1,0 +1,101 @@
+version: '3.8'
+
+x-teleport-common: &teleport-common
+  image: ${TELEPORT_IMAGE:-teleport:18.7.1}
+  networks:
+    - teleport
+  restart: unless-stopped
+  privileged: true
+
+services:
+  auth-proxy:
+    <<: *teleport-common
+    hostname: auth-proxy
+    ports:
+      - "3025:3025"  # Auth server
+      - "3023:3023"  # SSH proxy
+      - "3080:3080"  # Web UI
+      - "3024:3024"  # Reverse tunnel
+      - "3036:3036"  # DB service
+      - "3000:3000"
+    volumes:
+      - auth_proxy_data:/var/lib/teleport
+      - ./teleport/teleport-auth.yaml:/etc/teleport/teleport.yaml:ro
+      - ./teleport/certs:/etc/teleport/certs:ro
+    environment:
+      TELEPORT_AUTH_TOKEN: ${TELEPORT_AUTH_TOKEN:-insecure-token}
+
+  node1:
+    <<: *teleport-common
+    hostname: node1
+    volumes:
+      - node1_data:/var/lib/teleport
+      - ./teleport/teleport-node1.yaml:/etc/teleport/teleport.yaml:ro
+    environment:
+      TELEPORT_AUTH_TOKEN: ${TELEPORT_AUTH_TOKEN:-insecure-token}
+    depends_on:
+      - auth-proxy
+
+  node2:
+    <<: *teleport-common
+    hostname: node2
+    volumes:
+      - node2_data:/var/lib/teleport
+      - ./teleport/teleport-node2.yaml:/etc/teleport/teleport.yaml:ro
+    environment:
+      TELEPORT_AUTH_TOKEN: ${TELEPORT_AUTH_TOKEN:-insecure-token}
+    depends_on:
+      - auth-proxy
+
+  node3:
+    <<: *teleport-common
+    hostname: node3
+    volumes:
+      - node3_data:/var/lib/teleport
+      - ./teleport/teleport-node3.yaml:/etc/teleport/teleport.yaml:ro
+    environment:
+      TELEPORT_AUTH_TOKEN: ${TELEPORT_AUTH_TOKEN:-insecure-token}
+    depends_on:
+      - auth-proxy
+
+  node4:
+    <<: *teleport-common
+    hostname: node4
+    volumes:
+      - node4_data:/var/lib/teleport
+      - ./teleport/teleport-node4.yaml:/etc/teleport/teleport.yaml:ro
+    environment:
+      TELEPORT_AUTH_TOKEN: ${TELEPORT_AUTH_TOKEN:-insecure-token}
+    depends_on:
+      - auth-proxy
+
+  postgres:
+    image: postgres:15-alpine
+    hostname: postgres
+    environment:
+      POSTGRES_DB: testdb
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "6432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - teleport
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  auth_proxy_data:
+  node1_data:
+  node2_data:
+  node3_data:
+  node4_data:
+  postgres_data:
+
+networks:
+  teleport:
+    driver: bridge
